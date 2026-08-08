@@ -1,5 +1,5 @@
 # design_process.md
-## BI Analyst Challenge 
+## BI Analyst Challenge
 ---
 
 ## 1. Translating Business Questions into Reporting Requirements
@@ -13,6 +13,7 @@ This is how I turned each requirement into a clear specification:
 | **"Top performer"** | This could be ambiguous, so it's resolved by exposing **both** revenue rank and units rank via a Metric Selector parameter (dropdown: Revenue / Units Sold). |
 | **"Top N"** | Set to Top 10 by default (conventional BI standard; enough to see the story without overwhelming). Parameter is ready for stakeholder to adjust. |
 | **Filter** | No date filter applied by default so is filtering the full period performance. Dashboard date filter propagates here when user applies it. |
+| **Volume vs revenue correlation** | Added a second view — a scatter plot (Units Sold vs Revenue, one point per product) — because a ranked bar chart alone hides the relationship between the two metrics. A product can sell a lot of units at a low price (high volume, low revenue) or the reverse, and that combination is exactly what the stakeholder question is asking about. The scatter highlights the single product with the best revenue-per-unit ("Best Performer") and the single product with the worst ("Worst Performer"), calculated automatically from the data rather than picked by hand — so the callout stays correct if the data changes. |
 
 ### Q2: "How is revenue trending over time, and how does it break down by customer segment?"
 
@@ -27,10 +28,8 @@ This is how I turned each requirement into a clear specification:
 
 ## 2. Assumptions
 
-
-- **5 nulls in Revenue Trend**: Not missing data. These come from a calculated field that picks only the highest-revenue month, leaving the other months as NULL. Tableau shows the "5 nulls" indicator because of this and not because of gaps in fact_orders.
-- **AOV denominator = orders, not customers.** `revenue / COUNT(DISTINCT order_id)` — the standard definition. Growth team's `revenue / customers` (ARPU) is a different metric, not an alternative AOV.
 - **All data is 2024.** No year-over-year comparison is possible with this dataset. YoY would be the first thing to add with a second year of data.
+- **AOV denominator = orders, not customers.** `revenue / COUNT(DISTINCT order_id)` — the standard definition. Growth team's `revenue / customers` (ARPU) is a different metric, not an alternative AOV.
 - **Segment is static.** A customer's segment is assumed not to change over time (Type 1 SCD). If segments can change, the join with dim_customer needs to use the correct segment for that date.
 
 ---
@@ -40,9 +39,10 @@ This is how I turned each requirement into a clear specification:
 - **KPI strip first**: gives the reader the headline numbers before they see the detail. Standard executive dashboard convention.
 - **Revenue Trend left, Segment right**: trend answers "what happened" (chronological read = left to right); segment breakdown answers "who drove it" (context after the trend).
 - **100% stacked bar for segment**: chosen over absolute stacked bar because the business question is about _composition_ ("how does it break down"), not absolute contribution. Easier to spot share shifts (e.g. Corporate dominating March at 57%).
-- **Treemap for Revenue by Category**: chosen to show both relative size and absolute value simultaneously. Electronics is visually dominant. The treemap communicates this faster than a bar chart.
+- **Removed the treemap for Revenue by Category.** A treemap is good at showing relative size, but with only 3-4 categories, a simple bar chart shows the same information more clearly, and it was using a different color palette than the rest of the dashboard, which looked inconsistent. Time was better spent on the scatter view instead, since it answers the business question more directly.
 - **Metric Selector parameter on Top 10 Products**: one chart answers both "top by revenue" and "top by units" without duplicating the view. Reduces dashboard clutter.
-- **Color palette**: Tableau default categorical palette. 
+- **Scatter + Best/Worst Performer callout cards**: the two cards below the scatter surface the single best and worst product by revenue-per-unit as plain text (not chart annotations), colored green/orange to match a semantic "good/needs attention" meaning rather than the categorical palette used elsewhere. This intentionally breaks from the main color palette so these two callouts read as flags, not as another data series.
+- **Color palette**: Tableau default categorical palette for the main charts (Trend, Segment, Top Products bar); green/orange reserved specifically for the Best/Worst Performer cards as described above.
 
 ---
 
@@ -57,7 +57,7 @@ This is how I turned each requirement into a clear specification:
 
 ## 5. Stretch: Canonical Data Dictionary
 
-Resolved from `field_definitions_raw.csv` 
+Resolved from `field_definitions_raw.csv`
 
 | Metric | Canonical Name | Formula | Retired Aliases | Notes |
 |---|---|---|---|---|
